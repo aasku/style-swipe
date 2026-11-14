@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Style Swipe">
+<meta name="referrer" content="no-referrer">
+<title>Style Swipe</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:#e5e5ea;--no:#ff3b30;--yes:#34c759;--want:#0a84ff;--chip:#f2f2f7}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--line:#2c2c2e;--chip:#2c2c2e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;overscroll-behavior:none}
+.wrap{max-width:460px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+h1{font-size:22px;font-weight:600;margin:0}
+.count{font-size:14px;color:var(--muted)}
+.bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;width:0;background:var(--text);transition:width .3s}
+.stage{position:relative;flex:1;min-height:520px}
+.card{position:absolute;inset:0;background:var(--card);border-radius:22px;border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform}
+.card.back{transform:scale(.95) translateY(10px);opacity:.6;pointer-events:none}
+.card.anim{transition:transform .28s ease,opacity .28s ease}
+.photo{position:relative;flex:1;min-height:300px;background:var(--chip)}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.photo .fail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:15px;text-align:center;padding:20px}
+.dots{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px}
+.dots i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.45)}
+.dots i.on{background:#fff}
+.info{padding:14px 16px 16px}
+.shop{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.name{font-size:19px;font-weight:600;line-height:1.25;margin:2px 0 4px}
+.meta{font-size:15px;color:var(--muted)}
+.meta b{color:var(--text);font-weight:600}
+.note{font-size:14px;line-height:1.4;margin:8px 0 10px}
+.view{display:block;text-align:center;text-decoration:none;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:15px;font-weight:500}
+.stamp{position:absolute;top:30px;font-size:24px;font-weight:700;padding:4px 12px;border:3px solid;border-radius:10px;opacity:0;pointer-events:none;background:rgba(255,255,255,.75)}
+.stamp.yes{left:18px;color:var(--yes);transform:rotate(-12deg)}
+.stamp.no{right:18px;color:var(--no);transform:rotate(12deg)}
+.stamp.want{left:50%;top:80px;transform:translateX(-50%);color:var(--want)}
+.actions{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:14px}
+.btn{width:60px;height:60px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)}
+.btn.small{width:44px;height:44px;font-size:18px;color:var(--muted)}
+.btn.no{color:var(--no)}.btn.yes{color:var(--yes)}.btn.want{color:var(--want)}
+.hint{text-align:center;font-size:12px;color:var(--muted);margin-top:10px}
+.msg{text-align:center;color:var(--muted);padding:60px 10px;font-size:16px;line-height:1.5}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet[hidden]{display:none}
+.sheet .box{background:var(--card);width:100%;max-width:460px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 12px;font-size:17px;font-weight:600}
+.reasons{display:flex;flex-wrap:wrap;gap:8px}
+.reasons button{font-size:15px;padding:10px 14px;border-radius:20px;border:1px solid var(--line);background:var(--chip);color:var(--text)}
+.skip{margin-top:14px;width:100%;padding:12px;border:none;background:none;color:var(--muted);font-size:15px}
+.done h2{font-size:20px;margin:6px 0 4px}
+.done h3{font-size:15px;margin:18px 0 6px;color:var(--muted);font-weight:500}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row a{color:var(--text)}
+.row span{color:var(--muted);white-space:nowrap}
+.total{font-weight:600;padding-top:10px;font-size:15px}
+.wide{margin-top:12px;width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px;font-weight:500}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Style Swipe</h1><span class="count" id="count"></span></header>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="stage" id="stage"><div class="msg">Lädt…</div></div>
+  <div class="actions" id="actions" hidden>
+    <button class="btn small" id="undo" aria-label="Zurück">↺</button>
+    <button class="btn no" id="bNo" aria-label="Nein">✕</button>
+    <button class="btn want" id="bWant" aria-label="Will ich haben">★</button>
+    <button class="btn yes" id="bYes" aria-label="Ja">♥</button>
+  </div>
+  <div class="hint" id="hint" hidden>Foto antippen = nächstes Bild · links nein · rechts ja · hoch „will ich haben“</div>
+</div>
+<div class="sheet" id="sheet" hidden><div class="box"><h3>Was stört dich?</h3><div class="reasons" id="reasons"></div><button class="skip" id="skip">Ohne Grund weiter</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* RUNDE – wird pro Runde von Claude ersetzt */
+const ROUND = 1;
+const ITEMS = [
+ {id:"cos-fold-faded",shop:"COS",name:"Fold – lockere Jeans mit weitem Bein",color:"Ausgewaschenes Petrolblau",price:99,url:"https://www.cos.com/de-at/men/menswear/jeans/wideleg/product/fold-relaxed-fit-wide-leg-jeans-faded-blue-1345749003",note:"Weit, langes Bein, verwaschen mit leichtem Grünstich.",imgs:["https://media.cos.com/assets/001/67/ed/67ed126182c69e3a3b61dcf7601f94bfd4aa9f40_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/05/48/0548d1e4d2f4bc67e92457c1c0d86fd64d326e86_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/15/89/1589f6ad6d7f0f945f5041b90cec4f0ff22683ef_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/92/f5/92f5cdfb106d985ea38a362b14505aedfa7f93a3_xxl-1.jpg?imwidth=800"]},
+ {id:"cos-fold-stone",shop:"COS",name:"Fold – lockere Jeans mit weitem Bein",color:"Steingrau",price:99,url:"https://www.cos.com/de-at/men/menswear/jeans/relaxed-fit/product/fold-relaxed-fit-wide-leg-jeans-stone-1345749002",note:"Gleicher Schnitt in Grau – passt zu Navy-Strick und weißen Shirts.",imgs:["https://media.cos.com/assets/001/34/e1/34e12017808cb9affa4736f6aa2201fe17667257_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/cc/32/cc323de779264d0f84269f82e2a9029e6ab1b14c_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/12/a6/12a620ece045b3d7bceb1a42fed082695aa23848_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/d0/c7/d0c7271a18ad2e33a70703be087d06f4011b4a09_xxl-1.jpg?imwidth=800"]},
+ {id:"cos-fold-selvedge",shop:"COS",name:"Fold – weite Jeans mit Webkante",color:"Dunkelblau",price:129,url:"https://www.cos.com/de-at/product/fold-selvedge-loose-fit-wide-leg-jeans-dark-blue-1360672001",note:"Dunkle Rinse wie auf mehreren deiner Pins. Hochwertiges Selvedge-Denim.",imgs:["https://media.cos.com/assets/001/36/db/36db0d80550bc4d1ab0084c1b473a4c9695b4fcb_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/a7/39/a7390c0268e7ed6d1404d16ad99f97ae8de165b6_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/8b/02/8b0232b5c9a3ce16b88510b5080000e3a3414bbe_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/1f/cd/1fcd75cb82efe94fe8bab8fe24a32d2894b46bc7_xxl-1.jpg?imwidth=800"]},
+ {id:"af-baggy-dark",shop:"Abercrombie",name:"Baggy Jeans",color:"Dunkelblau",price:63.95,url:"https://en.zalando.de/abercrombie-and-fitch-baggy-jeans-dark-blue-denim-a0f22g03i-k11.html",note:"Weit mit leichtem Stau am Schuh. Gerade reduziert (sonst 79,95 €), Link führt zu Zalando.",imgs:["https://img01.ztat.net/article/spp-media-p1/01a95f04dbab4649a0e1affec8873295/b2037cefc174420d9514e4715fc447bc.jpg?imwidth=800&filter=packshot","https://img01.ztat.net/article/spp-media-p1/b614b681c7a44ee7936a0e48f1c52cd0/2a93e3b8ac0040f59c6756ea54e7acda.jpg?imwidth=800","https://img01.ztat.net/article/spp-media-p1/700f6442826a41569d4f7503aa84ff24/1d5cd97980e745e0bb12a3cbef98782d.jpg?imwidth=800","https://img01.ztat.net/article/spp-media-p1/c07b5bd0ec504a30913042e47021f47a/19dc5ddf4c944521ab7dbebc8ac07cdc.jpg?imwidth=800"]},
+ {id:"cos-mallow-dark",shop:"COS",name:"Mallow – Barrel-Jeans",color:"Dunkelblau",price:99,url:"https://www.cos.com/de-at/men/menswear/jeans/barrelleg/product/mallow-relaxed-fit-barrel-leg-jeans-dark-blue-1345776002",note:"Abgerundetes Bein statt gerade weit – Test, ob dir diese Form gefällt.",imgs:["https://media.cos.com/assets/001/f9/f1/f9f1f8dfb220087de259cbe8b652de7e64f64705_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/0b/b5/0bb5592204bebb5676d4843b1a16d54a1f8fe143_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/62/9f/629fe1c60bb97d93ad3da541b8cb461d398380d6_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/8a/c8/8ac84dd691c4f04798af1de51964b90c63380d31_xxl-1.jpg?imwidth=800"]},
+ {id:"cos-pinstripe",shop:"COS",name:"Weite Hose aus Nadelstreifen-Denim",color:"Dunkelgrau mit Nadelstreifen",price:129,url:"https://www.cos.com/de-de/men/menswear/jeans/relaxed-fit/product/pinstriped-denim-relaxed-fit-wide-leg-trousers-black-pinstriped-1349637001",note:"Zwischen Jeans und Anzughose – fällt bis auf die Schuhe.",imgs:["https://media.cos.com/assets/001/79/1a/791a9d0b2fdcffb455c02fa9de47f14874f7e1ee_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/c9/49/c9497565488cbee89b20d60fde83c3ad86aaea83_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/aa/16/aa161b2c34e3c46237a7b3d7382197052f0029c6_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/db/f3/dbf39cf7e22a6577ff6f384ab275f6f256d890e7_xxl-1.jpg?imwidth=800"]},
+ {id:"cos-pleated-wool",shop:"COS",name:"Bundfaltenhose aus Wolle, weites Bein",color:"Schwarz",price:149,url:"https://www.cos.com/de-at/men/menswear/trousers/relaxed-fit/wideleg/product/pleated-wool-wide-leg-trousers-black-1242415004",note:"Die schicke Variante – wie die weite graue Anzugshose auf deinem Pin.",imgs:["https://media.cos.com/assets/001/d4/44/d444eeadcb7b598b7f74080401cc54d08a2c630f_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/08/8f/088f1684141cda769851c9001424f47a6e2341e9_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/45/f4/45f4234b7a50292ad82d73f172408ec2851a370e_xxl-1.jpg?imwidth=800","https://media.cos.com/assets/001/31/15/3115c0f69bed279de320e55853a40830a48e9642_xxl-1.jpg?imwidth=800"]}
+];
+/* ENDE RUNDE */
+
+const REASONS=["Schnitt","Farbe","Waschung","Zu schick","Zu lässig","Zu teuer","Stoff/Material","Gefällt mir einfach nicht"];
+const LABEL={yes:"Ja",no:"Nein",want:"Will ich haben"};
+const KEY="styleswipe-r"+ROUND;
+const $=id=>document.getElementById(id);
+let state={},queue=[],history=[],busy=false,pendingNo=null;
+
+function load(){try{state=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){state={}}try{history=JSON.parse(localStorage.getItem(KEY+"-h")||"[]")||[]}catch(e){history=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(KEY+"-h",JSON.stringify(history))}catch(e){}}
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),2000)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function eur(n){return typeof n==="number"?n.toLocaleString("de-DE",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+" €":""}
+function safeUrl(u){try{const x=new URL(u);return x.protocol==="https:"?x.href:"#"}catch(e){return "#"}}
+
+function progress(){
+  const t=ITEMS.length,d=t-queue.length;
+  $("count").textContent=Math.min(d+1,t)+" / "+t;
+  $("bar").style.width=(d/t*100)+"%";
+}
+
+function cardHTML(it,back){
+  const imgs=(it.imgs||[]).map(safeUrl).filter(u=>u!=="#");
+  const dots=imgs.length>1?'<div class="dots">'+imgs.map((_,i)=>'<i'+(i?'':' class="on"')+'></i>').join("")+'</div>':'';
+  return '<div class="card'+(back?' back':'')+'">'+
+    '<div class="photo">'+(imgs.length?'<img src="'+imgs[0]+'" alt="" referrerpolicy="no-referrer" decoding="async">':'<div class="fail">Kein Foto – im Shop ansehen</div>')+dots+
+    '<span class="stamp yes">JA</span><span class="stamp no">NEIN</span><span class="stamp want">WILL ICH</span></div>'+
+    '<div class="info"><div class="shop">'+esc(it.shop)+'</div><div class="name">'+esc(it.name)+'</div>'+
+    '<div class="meta"><b>'+eur(it.price)+'</b> · '+esc(it.color)+'</div>'+
+    '<p class="note">'+esc(it.note)+'</p>'+
+    '<a class="view" href="'+safeUrl(it.url)+'" target="_blank" rel="noopener noreferrer">Im Shop ansehen ↗</a></div></div>';
+}
+
+function render(){
+  progress();
+  if(!queue.length)return showDone();
+  $("stage").innerHTML=(queue[1]?cardHTML(queue[1],true):"")+cardHTML(queue[0],false);
+  $("actions").hidden=false;$("hint").hidden=false;
+  $("undo").style.visibility=history.length?"visible":"hidden";
+  const card=$("stage").lastElementChild;
+  setupPhoto(card,queue[0]);attachDrag(card);
+  if(queue[1])(queue[1].imgs||[]).slice(0,1).forEach(u=>{const i=new Image();i.referrerPolicy="no-referrer";i.src=u});
+}
+
+function setupPhoto(card,it){
+  const img=card.querySelector(".photo img");if(!img)return;
+  const imgs=(it.imgs||[]).map(safeUrl).filter(u=>u!=="#");let idx=0;const bad=new Set();
+  const show=i=>{idx=i;img.src=imgs[idx];card.querySelectorAll(".dots i").forEach((d,j)=>d.classList.toggle("on",j===idx))};
+  img.onerror=()=>{
+    bad.add(idx);
+    if(bad.size>=imgs.length){const f=document.createElement("div");f.className="fail";f.textContent="Foto lädt nicht – im Shop ansehen";img.replaceWith(f);card._next=null;return}
+    let n=idx;do{n=(n+1)%imgs.length}while(bad.has(n));show(n);
+  };
+  card._next=()=>{if(imgs.length-bad.size<2)return;let n=idx;do{n=(n+1)%imgs.length}while(bad.has(n));show(n)};
+}
+
+function attachDrag(card){
+  let sx=0,sy=0,dx=0,dy=0,drag=false;
+  const st={yes:card.querySelector(".stamp.yes"),no:card.querySelector(".stamp.no"),want:card.querySelector(".stamp.want")};
+  card.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button")||busy)return;
+    drag=true;sx=e.clientX;sy=e.clientY;dx=dy=0;card.classList.remove("anim");
+    if(!e.target.closest("a")){try{card.setPointerCapture(e.pointerId)}catch(_){}}
+  });
+  card.addEventListener("pointermove",e=>{
+    if(!drag)return;dx=e.clientX-sx;dy=e.clientY-sy;
+    card.style.transform="translate("+dx+"px,"+dy+"px) rotate("+(dx/18)+"deg)";
+    st.yes.style.opacity=Math.max(0,Math.min(1,dx/90));
+    st.no.style.opacity=Math.max(0,Math.min(1,-dx/90));
+    st.want.style.opacity=Math.abs(dx)<60?Math.max(0,Math.min(1,-dy/90)):0;
+  });
+  const end=e=>{
+    if(!drag)return;drag=false;
+    const tap=Math.abs(dx)<8&&Math.abs(dy)<8;
+    if(tap){
+      card.style.transform="";
+      const link=e&&e.target&&e.target.closest&&e.target.closest("a");
+      if(link)return;
+      const ph=card.querySelector(".photo");
+      if(ph&&card._next){const r=ph.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)card._next()}
+      return;
+    }
+    if(dx>100)decide("yes");
+    else if(dx<-100)decide("no");
+    else if(dy<-110&&Math.abs(dx)<80)decide("want");
+    else{card.classList.add("anim");card.style.transform="";Object.values(st).forEach(s=>s.style.opacity=0)}
+  };
+  card.addEventListener("pointerup",end);
+  card.addEventListener("pointercancel",()=>{drag=false;card.classList.add("anim");card.style.transform="";Object.values(st).forEach(s=>s.style.opacity=0)});
+  card.querySelector(".view").addEventListener("click",e=>{if(Math.abs(dx)>8||Math.abs(dy)>8)e.preventDefault()});
+}
+
+function decide(choice){
+  if(busy||!queue.length)return;busy=true;
+  const it=queue[0],card=$("stage").lastElementChild;
+  card.classList.add("anim");
+  const x=choice==="yes"?600:choice==="no"?-600:0,y=choice==="want"?-900:40;
+  card.style.transform="translate("+x+"px,"+y+"px) rotate("+(x/25)+"deg)";card.style.opacity="0";
+  state[it.id]={c:choice};history.push(it.id);save();queue.shift();
+  setTimeout(()=>{busy=false;if(choice==="no"){pendingNo=it.id;openSheet()}render()},260);
+}
+
+function openSheet(){
+  $("reasons").innerHTML=REASONS.map(r=>'<button>'+esc(r)+'</button>').join("");
+  $("reasons").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(pendingNo&&state[pendingNo]){state[pendingNo].r=b.textContent;save()}closeSheet()});
+  $("sheet").hidden=false;
+}
+function closeSheet(){$("sheet").hidden=true;pendingNo=null}
+$("skip").onclick=closeSheet;
+$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
+
+function undo(){
+  if(busy||!history.length)return;
+  const id=history.pop();delete state[id];save();
+  const it=ITEMS.find(i=>i.id===id);if(it)queue.unshift(it);
+  closeSheet();render();
+}
+
+function resultText(){
+  const lines=["Style Swipe – Runde "+ROUND];
+  ITEMS.forEach(it=>{const s=state[it.id];if(s)lines.push(LABEL[s.c]+(s.r?" ("+s.r+")":"")+": "+it.shop+" – "+it.name+" – "+it.color+" ["+it.id+"]")});
+  return lines.join("\n");
+}
+
+function showDone(){
+  $("actions").hidden=true;$("hint").hidden=true;
+  const g={want:[],yes:[],no:[]};
+  ITEMS.forEach(it=>{const s=state[it.id];if(s&&g[s.c])g[s.c].push(it)});
+  const sum=g.want.reduce((a,it)=>a+(typeof it.price==="number"?it.price:0),0);
+  const list=arr=>arr.length?arr.map(it=>'<div class="row"><a href="'+safeUrl(it.url)+'" target="_blank" rel="noopener noreferrer">'+esc(it.shop)+' – '+esc(it.name)+' ('+esc(it.color)+')</a><span>'+eur(it.price)+'</span></div>').join(""):'<div class="row"><span>—</span></div>';
+  $("stage").innerHTML='<div class="done"><h2>Runde '+ROUND+' fertig</h2><div class="meta">Tipp auf „Ergebnis kopieren“ und füg es bei Claude im Chat ein.</div>'+
+    '<button class="wide" id="copy">Ergebnis kopieren</button>'+
+    '<h3>Will ich haben</h3>'+list(g.want)+(g.want.length?'<div class="total">Zusammen: '+eur(Math.round(sum*100)/100)+'</div>':'')+
+    '<h3>Ja</h3>'+list(g.yes)+'<h3>Nein</h3>'+list(g.no)+
+    '<button class="wide" id="undo2">Letzten Swipe zurücknehmen</button><button class="wide" id="reset">Runde neu starten</button></div>';
+  $("copy").onclick=async()=>{
+    const t=resultText();
+    try{await navigator.clipboard.writeText(t);toast("Kopiert – jetzt bei Claude einfügen")}
+    catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}toast(ok?"Kopiert – jetzt bei Claude einfügen":"Kopieren ging nicht – bitte Screenshot schicken");ta.remove()}
+  };
+  $("undo2").onclick=undo;
+  $("reset").onclick=()=>{state={};history=[];save();queue=ITEMS.slice();render()};
+}
+
+$("bNo").onclick=()=>decide("no");$("bYes").onclick=()=>decide("yes");$("bWant").onclick=()=>decide("want");$("undo").onclick=undo;
+load();
+queue=ITEMS.filter(it=>!state[it.id]);
+history=history.filter(id=>state[id]);
+ITEMS.forEach(it=>{if(state[it.id]&&!history.includes(it.id))history.unshift(it.id)});
+render();
+</script>
+</body>
+</html>
