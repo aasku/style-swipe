@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klavier-Trainer</title>
+<meta name="claude:search" content="Klavier-Trainer für Anfänger: zeigt auf einer großen Klaviatur die nächste Taste samt Finger und wartet, bis sie gespielt wird. Erkennt das Piano per USB-MIDI oder Mikrofon. Übungen für rechte Hand, linke Hand, beide Hände und erste Akkorde, dazu freies Spielen. Dunkler Nachthimmel mit Klaviertasten, ähnlich wie Synthesia.">
+<style>
+:root{color-scheme:dark;--bg:#14213a;--ink:#f6f1e4;--dim:#b3bfd4;--r:#ff8a5c;--l:#6fd0e8;--ok:#a5e07a;--bad:#ff5470;--panel:#20304f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Avenir Next","Nunito Sans",system-ui,sans-serif;color-scheme:dark;overflow-x:clip}
+main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:16px 20px 6px}
+h1{font-size:24px;line-height:1.1;margin:0;font-weight:700;flex:1 1 180px}
+#state{color:var(--dim);font-size:15px}
+#mic{background:var(--ink);color:#14213a;font-weight:700}
+#help{margin:0 20px;color:var(--dim);font-size:15px;max-width:68ch}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 20px}
+nav button{flex:none}nav button[aria-pressed=true]{background:var(--ink);color:#14213a;font-weight:700}
+</style>
+<header><h1>Klavier-Trainer</h1><span id="state" role="status">Noch nicht verbunden</span><button id="usb">Kabel verbinden</button><button id="mic">Mikrofon starten</button></header>
+<p id="help">Tippe auf „Mikrofon starten“ und spiel eine Taste. Du kannst auch auf die Tasten hier unten tippen.</p>
+<p id="log" hidden style="margin:4px 20px 0;font-size:13px;color:var(--dim)"></p>
+<nav id="tabs" aria-label="Übungen"></nav>
+<style>
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 20px 18px;gap:6px}
+#hand{font-size:20px;font-weight:700}
+#note{font-size:clamp(64px,15vmin,140px);line-height:1;font-weight:800;min-height:1em}
+#tip{color:var(--dim);min-height:1.5em}
+#seq{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+#seq span{padding:4px 10px;border-radius:9px;background:var(--panel);font-size:15px}
+#seq .done{color:#14213a;background:var(--ok)}#seq .now{box-shadow:inset 0 0 0 2px var(--ink)}
+</style>
+<section id="stage"><div id="hand"></div><div id="note" aria-live="polite"></div><div id="tip"></div><div id="seq"></div><button id="again">Von vorn</button></section>
+<style>
+#keys{position:relative;height:clamp(170px,36vh,340px);display:flex;background:#0a1120;padding-top:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+.w{flex:1;background:var(--ink);border-radius:0 0 8px 8px;margin:0 1px;color:#46506a;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:10px;font-size:14px;font-weight:700}
+.b{position:absolute;top:8px;height:60%;background:#1b2130;border-radius:0 0 6px 6px;transform:translateX(-50%);z-index:1}
+.k b{width:30px;height:30px;border-radius:50%;display:none;place-items:center;font-size:17px;background:#14213a;color:#fff}
+.k.r{background:var(--r);color:#14213a}.k.l{background:var(--l);color:#14213a}.k.r b,.k.l b{display:grid}
+.k.on{background:var(--ok)}.k.bad{background:var(--bad)}
+@media(max-width:600px){.w{font-size:13px}.k b{width:19px;height:22px;font-size:14px}}
+</style>
+<div id="keys" aria-label="Klaviatur"></div>
+</main>
+<script>{
+const $=i=>document.getElementById(i),N=['C','Cis','D','Dis','E','F','Fis','G','Gis','A','B','H'],nm=n=>N[n%12];
+const LO=48,HI=76,R=[60,62,64,65,67],L=[48,50,52,53,55];
+const run=(a,f)=>[0,1,2,3,4,3,2,1,0].map(i=>[[a[i],f[i]]]),rf=[1,2,3,4,5],lf=[5,4,3,2,1];
+const EX=[
+{n:'Rechte Hand',t:'Daumen auf das C in der Mitte des Pianos. Das ist die weiße Taste direkt links neben zwei schwarzen.',s:run(R,rf)},
+{n:'Linke Hand',t:'Eine Oktave tiefer: kleiner Finger auf C, Daumen auf G.',s:run(L,lf)},
+{n:'Hände im Wechsel',t:'Erst rechts hoch, dann links hoch.',s:[...R.map((n,i)=>[[n,rf[i]]]),...L.map((n,i)=>[[n,lf[i]]])]},
+{n:'Beide zusammen',t:'Beide Tasten gleichzeitig.',s:R.map((n,i)=>[[L[i],lf[i]],[n,rf[i]]])},
+{n:'Erste Akkorde',t:'Drei Tasten gleichzeitig, mit den Fingern 1, 3 und 5.',s:[[60,64,67],[65,69,72],[67,71,74],[60,64,67]].map(c=>c.map((n,i)=>[n,[1,3,5][i]]))},
+{n:'Frei spielen',t:'Spiel, was du willst. Ich zeige dir die Taste.',s:null}];
+let ex=0,pos=0,err=0,src='',held=new Set(),got=new Set(),K={},missed=false,finished=false;
+// Klaviatur
+const kb=$('keys');let wi=0;const W=[...Array(HI-LO+1)].filter((_,i)=>N[(LO+i)%12].length==1&&(LO+i)%12!=10).length;
+for(let n=LO;n<=HI;n++){const blk=[1,3,6,8,10].includes(n%12),d=document.createElement('div');d.className='k '+(blk?'b':'w');d.dataset.n=n;
+ if(blk){d.style.left=wi/W*100+'%';d.style.width=60/W+'%'}else{wi++;d.innerHTML='<b></b><span></span>';d.lastChild.textContent=nm(n)}
+ kb.append(d);K[n]=d}
+EX.forEach((e,i)=>{const b=document.createElement('button');b.textContent=e.n;b.onclick=()=>start(i);$('tabs').append(b)});
+function start(i){ex=i;pos=err=0;got.clear();missed=finished=false;draw()}
+function draw(){const e=EX[ex],s=e.s&&!finished&&e.s[pos];
+ [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==ex));
+ for(const n in K)K[n].classList.remove('r','l');
+ $('again').hidden=!e.s;$('again').textContent=finished?'Nochmal':'Von vorn';
+ $('seq').replaceChildren(...(e.s||[]).map((c,i)=>{const x=document.createElement('span');x.textContent=c.map(a=>nm(a[0])).join(' ');x.className=i<pos||finished?'done':i==pos?'now':'';return x}));
+ if(finished){$('hand').textContent='Geschafft!';$('note').textContent=err?err+(err==1?' Fehler':' Fehler'):'Fehlerfrei';$('tip').textContent=err?'Gleich nochmal, etwas langsamer.':'Stark. Noch zweimal so, dann die nächste Übung.';return}
+ $('tip').textContent=e.t+(src=='mic'&&s&&s.length>1?' Übers Mikrofon spiel sie einzeln nacheinander.':'');
+ if(!e.s){$('hand').textContent='';$('note').textContent='♪';return}
+ $('note').textContent=[...new Set(s.map(a=>nm(a[0])))].join(' ');
+ const h=s.map(a=>a[0]<58?'l':'r');
+ $('hand').textContent=(new Set(h).size>1?'Beide Hände':(h[0]=='l'?'Linke Hand':'Rechte Hand')+', Finger '+s.map(a=>a[1]).join(' '));
+ s.forEach((a,i)=>{const k=K[a[0]];k.classList.add(h[i]);k.firstChild.textContent=a[1]})}
+const flash=(n,c)=>{const k=K[n];if(!k)return;k.classList.add(c);setTimeout(()=>{if(!(c=='on'&&held.has(n)))k.classList.remove(c)},350)};
+// fuzzy: Mikrofon vergleicht nur den Tonnamen, Oktaven sind dort unsicher
+function down(n,how){src=how;const mic=how=='mic';if(!mic)held.add(n);
+ const e=EX[ex];if(!e.s){$('note').textContent=nm(n);flash(n,'on');return}
+ if(finished)return;
+ const s=e.s[pos],eq=a=>mic?a[0]%12==n%12:a[0]==n,hit=s.filter(eq);
+ if(!hit.length){const p=e.s[pos-1];if(mic&&p&&p.some(eq))return;
+  flash(n,'bad');if(!missed){err++;missed=true}return}
+ hit.forEach(a=>{got.add(a[0]);flash(a[0],'on')});
+ const ok=s.every(a=>how=='midi'?held.has(a[0]):got.has(a[0]));
+ if(ok){pos++;got.clear();missed=false;if(pos==e.s.length)finished=true;draw()}}
+function up(n){held.delete(n);K[n]?.classList.remove('on')}
+$('again').onclick=()=>start(ex);
+kb.addEventListener('pointerdown',e=>{const k=e.target.closest('.k');if(!k)return;const n=+k.dataset.n;down(n,'touch');addEventListener('pointerup',()=>up(n),{once:true})});
+// MIDI
+const say=(a,b)=>{$('state').textContent=a;if(b!=null)$('help').textContent=b};
+let linked=false,req=null,tick;
+const log=t=>{const d=$('log');d.hidden=false;d.textContent+=(d.textContent?' · ':'')+t};
+// Genau eine Anfrage: eine zweite, waehrend die Abfrage offen ist, kann MIDIWeb aufhaengen
+async function midi(){if(linked)return;
+ if(!navigator.requestMIDIAccess){say('Kein Kabelzugriff','Dieser Browser kann das Kabel nicht lesen. Am iPad geht es nur in MIDIWeb, am MacBook in Chrome.');log('keine MIDI-Funktion');return}
+ clearInterval(tick);let t=0;say('Frage nach dem Kabel …','Kommt eine Abfrage, tippe auf Erlauben.');
+ tick=setInterval(()=>say('Warte auf Antwort … '+ ++t+' s'),1000);
+ if(!req){log('Anfrage gesendet');req=navigator.requestMIDIAccess({sysex:false})}else log('Anfrage läuft noch');
+ try{const m=await req;clearInterval(tick);log('Zugriff erlaubt');
+  const hook=()=>{const ins=[];m.inputs.forEach(i=>{if(i.state!='disconnected')ins.push(i)});
+   ins.forEach(i=>{i.onmidimessage=v=>{const[c,n,vel]=v.data,t=c&240;if(t==144&&vel)down(n,'midi');else if(t==128||t==144)up(n)}});
+   linked=ins.length>0;$('usb').hidden=$('mic').hidden=linked;
+   if(linked){say('Verbunden per Kabel: '+(ins[0].name||'Piano'),'Spiel die leuchtende Taste. Ich warte auf dich.');$('log').hidden=true}
+   else say('Kein Piano gefunden','Der Zugriff klappt. Piano einschalten und das Kabel neu einstecken, es wird dann von selbst erkannt.')};
+  m.onstatechange=hook;hook()}
+ catch(e){clearInterval(tick);req=null;log('Fehler: '+(e?.name||'')+' '+(e?.message||''));say('Kabelzugriff abgelehnt','Tippe noch einmal auf „Kabel verbinden“ und erlaube MIDI.')}}
+$('usb').onclick=midi;
+// Tonhöhe per normierter Autokorrelation
+function pitch(b,sr){const n=b.length>>1;let e=0;for(const x of b)e+=x*x;const rms=Math.sqrt(e/b.length);if(rms<.006)return{rms};
+ const lo=Math.floor(sr/1200),hi=Math.min(n-1,Math.ceil(sr/110)),c=new Float32Array(hi+2);let top=0;
+ for(let t=lo;t<=hi+1;t++){let a=0,m=0;for(let i=0;i<n;i++){a+=b[i]*b[i+t];m+=b[i]*b[i]+b[i+t]*b[i+t]}c[t]=m?2*a/m:0}
+ const pk=[];for(let t=lo+1;t<=hi;t++)if(c[t]>c[t-1]&&c[t]>=c[t+1]&&c[t]>0){pk.push(t);if(c[t]>top)top=c[t]}
+ if(top<.8)return{rms};const t=pk.find(t=>c[t]>=top*.93),d=(c[t-1]-c[t+1])/(2*(c[t-1]-2*c[t]+c[t+1])||1);
+ return{rms,note:Math.round(69+12*Math.log2(sr/(t+d)/440))}}
+let stream;
+$('mic').onclick=async()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('mic').textContent='Mikrofon starten';say('Mikrofon aus');return}
+ const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();ac.resume();
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){ac.close();say('Mikrofon nicht verfügbar','Öffne diese Seite in Safari statt in der Claude-App und erlaube das Mikrofon. Lädt die Seite danach neu, tippe noch einmal auf den Knopf.');return}
+ src='mic';$('mic').textContent='Mikrofon stoppen';say('Mikrofon hört zu','Spiel die leuchtende Taste. Ich warte auf dich. Am besten ist es dabei ruhig im Zimmer.');draw();
+ const an=ac.createAnalyser();an.fftSize=4096;ac.createMediaStreamSource(stream).connect(an);const buf=new Float32Array(4096),mine=stream;let last=-1,cand=-1,cnt=0,slow=0;
+ (function loop(){if(stream!==mine){ac.close();return}an.getFloatTimeDomainData(buf);const p=pitch(buf,ac.sampleRate);
+  if(p.rms>slow*1.7&&p.rms>.012)last=-1;slow=slow*.85+p.rms*.15;
+  if(p.note==null){cnt=0;if(p.rms<.006)last=-1}
+  else{if(p.note===cand)cnt++;else{cand=p.note;cnt=1}if(cnt>=4&&cand!==last){last=cand;down(cand,'mic')}}
+  requestAnimationFrame(loop)})()};
+draw();
+}</script></body></html>
